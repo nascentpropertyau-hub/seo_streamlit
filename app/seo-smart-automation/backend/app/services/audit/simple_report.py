@@ -10,8 +10,8 @@ from docx import Document
 
 from app.services.safe_fetcher import UnsafeURLError, fetch as safe_fetch
 
-# The title passes unless missing or very short: a 67-character title "Looks Good" in the reference report.
-TITLE_MIN, DESC_MIN = 30, 120
+TITLE_MIN, TITLE_MAX = 30, 60
+DESC_MIN, DESC_MAX = 120, 160
 MAX_PAGE = 5 * 1024 * 1024
 
 
@@ -35,6 +35,26 @@ def _try(fetch, url):
         return fetch(url, timeout=10.0, retries=0)
     except (UnsafeURLError, httpx.HTTPError):
         return None
+
+
+def _length_issue(length: int, low: int, high: int) -> str:
+    if length < low:
+        return f"❌ Missing or too short (<{low} chars)"
+    if length > high:
+        return f"⚠️ Too long (>{high} chars), may be cut off"
+    return "✅ Looks Good"
+
+
+def _analytics(soup, scripts: str, fetch) -> str:
+    direct = r"google-analytics\.com|gtag/js\?id=(G|UA)-|gtag\(\s*['\"]config['\"]\s*,\s*['\"](G|UA)-"
+    if re.search(direct, scripts):
+        return "✅ Present"
+    containers = sorted(set(re.findall(r"GTM-[A-Z0-9]{4,}", str(soup))))
+    for container in containers[:3]:
+        res = _try(fetch, f"https://www.googletagmanager.com/gtm.js?id={container}")
+        if res and res.status_code == 200 and re.search(rb"[\"'](G-[A-Z0-9]{8,12}|UA-\d{4,}-\d+)[\"']", res.body):
+            return "✅ Present (via Tag Manager)"
+    return "⚠️ Check Tag Manager" if containers else "❌ Missing"
 
 
 def build_report(url: str, fetch=safe_fetch) -> dict:
@@ -62,9 +82,7 @@ def build_report(url: str, fetch=safe_fetch) -> dict:
     social = any(str(m.get("property") or m.get("name") or "").lower().startswith(("og:", "twitter:"))
                  for m in soup.find_all("meta"))
     scripts = " ".join(f"{s.get('src', '')} {s.string or ''}" for s in soup.find_all("script"))
-    analytics = bool(re.search(
-        r"google-analytics\.com|googletagmanager\.com/gtag/js|gtag\(\s*['\"]config['\"]\s*,\s*['\"](G|UA)-", scripts))
-
+    analytics = _analytics(soup, scripts, fetch)
     favicon = any("icon" in " ".join(l.get("rel") or []).lower() for l in soup.find_all("link"))
     if not favicon:
         icon = _try(fetch, urljoin(final, "/favicon.ico"))
@@ -88,22 +106,22 @@ def build_report(url: str, fetch=safe_fetch) -> dict:
         "title": [
             ("Title", title or "❌ Missing"),
             ("Length", f"{len(title)} characters"),
-            ("Issue", mark(len(title) >= TITLE_MIN, "Looks Good", f"Missing or too short (<{TITLE_MIN} chars)")),
+            ("Issue", _length_issue(len(title), TITLE_MIN, TITLE_MAX)),
             ("Recommendation", "Keep title between 50-60 chars, include primary keywords, and ensure uniqueness."),
         ],
         "description": [
             ("Meta Description", desc or "❌ Missing"),
             ("Length", f"{len(desc)} characters"),
-            ("Issue", mark(len(desc) >= DESC_MIN, "Looks Good", f"Missing or too short (<{DESC_MIN} chars)")),
+            ("Issue", _length_issue(len(desc), DESC_MIN, DESC_MAX)),
             ("Recommendation",
              "Keep description between 140-160 chars, make it compelling and include keywords."),
         ],
         "missing_alt": [_clean(src) for src in no_alt],
         "checks": [
             ("Social Media Meta Tags", mark(social, "Present", "Missing"), "Add OG/Twitter tags for better sharing."),
-            ("Google Analytics", mark(analytics, "Present", "Missing"), "Add GA tracking to monitor traffic."),
+            ("Google Analytics", analytics, "Add GA tracking to monitor traffic."),
             ("Favicon", mark(favicon, "Present", "Missing"), "Add favicon.ico for branding."),
-            ("Google Search Console", mark(_meta(soup, "google-site-verification"), "Verified", "Not Verified"),
+            ("Google Search Console", "✅ Verified" if _meta(soup, "google-site-verification") else "⚠️ Not detectable from page",
              "Verify property in GSC."),
             ("HTTPS / SSL", mark(final.lower().startswith("https://"), "Secure", "Not Secure"),
              "Use SSL certificate for trust and SEO."),
