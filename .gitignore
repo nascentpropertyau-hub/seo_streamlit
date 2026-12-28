@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+backups/
+
+.streamlit/secrets.toml
+seo_app.db*
