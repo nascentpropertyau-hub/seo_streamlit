@@ -1,0 +1,23 @@
+[theme]
+primaryColor = "#f4622b"
+baseRadius = "large"
+buttonRadius = "full"
+
+[theme.light]
+backgroundColor = "#faf7f5"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#1c1917"
+
+[theme.dark]
+backgroundColor = "#0f1117"
+secondaryBackgroundColor = "#1a1d27"
+textColor = "#f1f5f9"
+
+[server]
+maxUploadSize = 2
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
