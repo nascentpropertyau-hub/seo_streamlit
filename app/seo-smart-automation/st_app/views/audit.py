@@ -6,6 +6,7 @@ import streamlit as st
 
 from app.services.audit.simple_report import ReportError, build_report, to_docx
 from st_app import api, ui
+from st_app.views import site_audit
 
 METRICS = {"lcp_ms": "Largest Contentful Paint (LCP)", "inp_ms": "Interaction to Next Paint (INP)",
            "cls": "Cumulative Layout Shift (CLS)", "fcp_ms": "First Contentful Paint (FCP)", "ttfb_ms": "Time to First Byte (TTFB)"}
@@ -69,6 +70,8 @@ def _quick_report() -> None:
 def render() -> None:
     st.title("Website Audit")
     _quick_report()
+    st.divider()
+    site_audit.render()
     st.divider()
     clients = ui.options(ui.load(api.get, "/clients"))
     st.subheader("Run a new audit")
