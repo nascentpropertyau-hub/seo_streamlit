@@ -1,12 +1,15 @@
 """The 10 audit modules: search, filter, sort, paginate, export and image preview."""
 import io
 import re
-import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
 
 import pandas as pd
 import streamlit as st
+from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 from PIL import Image
 
 from app.core.config import get_settings
@@ -52,13 +55,32 @@ def _file_name(module: str) -> str:
     return f"{module.lower().replace(' ', '_')}.csv"
 
 
-def _zip_all(tables: dict) -> bytes:
-    """One ZIP holding a CSV for every module, with all rows (search and filters are ignored)."""
+def _excel_all(tables: dict) -> bytes:
+    """One Excel file with a separate tab for every module, all rows (search and filters are ignored)."""
+    book = Workbook()
+    book.remove(book.active)
+    for module in MODULES:
+        rows = tables.get(module) or [{"Result": "Nothing found"}]
+        columns = list(dict.fromkeys(key for row in rows for key in row))
+        sheet = book.create_sheet(module[:31])
+        for r, values in enumerate([columns] + [[row.get(c) for c in columns] for row in rows], 1):
+            for c, value in enumerate(values, 1):
+                if isinstance(value, str):      # Excel rejects control characters and very long text
+                    value = ILLEGAL_CHARACTERS_RE.sub("", value)[:32767]
+                cell = sheet.cell(r, c, value)
+                cell.alignment = Alignment(vertical="top")
+                if isinstance(value, str):
+                    cell.data_type = "s"        # website text is never run as a formula
+        for c, column in enumerate(columns, 1):
+            cell = sheet.cell(1, c)
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill("solid", fgColor="1F4E78")
+            longest = max(len(column), *(len(str(row.get(column) or "")) for row in rows))
+            sheet.column_dimensions[get_column_letter(c)].width = min(longest + 3, 60)
+        sheet.freeze_panes = "A2"
+        sheet.auto_filter.ref = sheet.dimensions
     out = io.BytesIO()
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
-        for module in MODULES:
-            rows = tables.get(module) or [{"Result": "Nothing found"}]
-            archive.writestr(_file_name(module), _csv(pd.DataFrame(rows)))
+    book.save(out)
     return out.getvalue()
 
 
@@ -197,7 +219,9 @@ def _full_site() -> None:
     st.success(f"Crawled {result['pages']} pages. {result['skipped']} skipped by robots.txt, "
                f"{result['left']} still queued, {result['checks']} extra URLs checked.")
     host = re.sub(r"[^A-Za-z0-9]+", "_", st.session_state.get("site_audit_host", "site"))
-    st.download_button("Download all modules (ZIP of CSVs)", _zip_all(result["tables"]),
-                       f"site_audit_{host}.zip", "application/zip", key="zip_all", type="primary")
+    st.download_button("Download all modules (one Excel file)", _excel_all(result["tables"]),
+                       f"site_audit_{host}.xlsx",
+                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="excel_all",
+                       type="primary")
     name = st.radio("Module", MODULES, horizontal=True)
     _show(name, result["tables"][name])
