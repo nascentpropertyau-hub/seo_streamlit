@@ -50,6 +50,8 @@ def locations(q: str = Query(min_length=2, max_length=60), user: User = Depends(
     client = dfs.get_client()
     if not client.configured:
         return {"configured": False, "items": []}
+    if client.name == "serpapi":
+        return {"configured": True, "items": _guard(client.search_locations, q.strip())}
     if time.time() - _loc_cache["at"] > 86400 or not _loc_cache["rows"]:
         _loc_cache["rows"] = _guard(client.locations)
         _loc_cache["at"] = time.time()

@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 
 from st_app import api, ui
+from st_app.views import index_check
 
 AREAS = {"site": "Website reachable", "robots": "robots.txt", "sitemap": "Sitemap", "redirects": "Redirects", "canonical": "Canonical & indexing"}
 AREA_TEXT = {"ok": "No issues", "notice": "Recommendations", "warning": "Warnings", "error": "Errors", "skipped": "Not checked"}
@@ -17,6 +18,8 @@ def _wait(website_id: str) -> None:
 def render() -> None:
     st.title("Technical SEO")
     st.caption("Checks robots.txt, the sitemap, redirects and canonical tags. Scans only read public pages; nothing is changed on the site.")
+    index_check.render()
+    st.divider()
     overview = ui.load(api.get, "/technical/overview")
     if not overview:
         st.info("No websites yet. Add a client website on the Website Audit page first.")

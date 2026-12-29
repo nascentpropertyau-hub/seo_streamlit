@@ -58,7 +58,8 @@ def _rankings(client_id: str, data: dict, status: dict, running: bool) -> None:
             ui.fail(exc)
         else:
             st.session_state["kw_estimate"] = {**est, "client_id": client_id, "ids": ids}
-    if cols[1].button("Refresh search volume", disabled=not status["configured"]):
+    if cols[1].button("Refresh search volume", disabled=not status["configured"] or status["provider"] == "serpapi",
+                      help="Search volume needs DataForSEO; SerpApi does not provide it."):
         try:
             r = api.post(f"/clients/{client_id}/keywords/volumes")
         except api.ApiError as exc:
@@ -69,7 +70,12 @@ def _rankings(client_id: str, data: dict, status: dict, running: bool) -> None:
     est = st.session_state.get("kw_estimate")
     if est and est["client_id"] == client_id and est["ids"] == ids:
         with st.container(border=True):
-            st.markdown(f"Checking **{est['keywords']}** keyword(s) to the top **{est['depth']}** will cost about "
+            if est["provider"] == "serpapi":
+                searches = est["keywords"] * -(-est["depth"] // 10)
+                st.markdown(f"Checking **{est['keywords']}** keyword(s) to the top **{est['depth']}** will use up to "
+                            f"**{searches}** SerpApi searches.")
+            else:
+                st.markdown(f"Checking **{est['keywords']}** keyword(s) to the top **{est['depth']}** will cost about "
                         f"**{ui.md(usd(est['estimated_cost_usd']))}** (estimate). Budget left this month: {ui.md(usd(est['remaining_usd']))}.")
             yes, no = st.columns(2)
             if yes.button("Confirm and check", type="primary", disabled=not est["configured"]):
@@ -79,7 +85,7 @@ def _rankings(client_id: str, data: dict, status: dict, running: bool) -> None:
                 st.session_state.pop("kw_estimate")
                 st.rerun()
     else:
-        st.caption("You will see the cost before anything is charged.")
+        st.caption("You will see the cost before anything is used.")
 
     st.subheader("History and actions")
     chosen = ui.pick("Keyword", names, "kw_pick", none="Select a keyword")
@@ -135,7 +141,7 @@ def _competitors(client_id: str, has_checks: bool) -> None:
 
 def _add(client_id: str) -> None:
     loc = st.session_state.setdefault("kw_loc", {"code": 2840, "name": "United States"})
-    q = st.text_input("Search a location (needs DataForSEO)", key="loc_q", max_chars=60)
+    q = st.text_input("Search a location", key="loc_q", max_chars=60)
     manual = False
     if len(q.strip()) >= 2:
         try:
@@ -184,15 +190,20 @@ def _add(client_id: str) -> None:
 
 def render() -> None:
     st.title("Keyword Tracking")
-    st.caption("Real Google positions from DataForSEO. A keyword not found in the checked depth is shown as not found, never guessed.")
+    st.caption("Real Google positions. A keyword not found in the checked depth is shown as not found, never guessed.")
     status = ui.load(api.get, "/keywords/status")
     clients = ui.options(ui.load(api.get, "/clients"))
     if not status["configured"]:
-        st.warning("DataForSEO is not connected, so ranking checks are off. An admin can set DATAFORSEO_LOGIN and "
-                   "DATAFORSEO_PASSWORD in the app secrets. You can still add keywords and see cost estimates.")
-    budget = status["monthly_budget_usd"]
-    st.progress(min(1.0, status["month_spend_usd"] / budget) if budget else 0.0,
-                text=ui.md(f"Spend this month: {usd(status['month_spend_usd'])} of {usd(budget)} budget"))
+        st.warning("Ranking checks are off. An admin can add SERPAPI_API_KEY in the app secrets, then reboot. "
+                   "You can still add keywords.")
+    if status["provider"] == "serpapi":
+        left = status["searches_left"]
+        st.caption("Using SerpApi. " + (f"Searches left: {left}." if left is not None
+                                        else "Could not read the searches left; check the key."))
+    else:
+        budget = status["monthly_budget_usd"]
+        st.progress(min(1.0, status["month_spend_usd"] / budget) if budget else 0.0,
+                    text=ui.md(f"Spend this month: {usd(status['month_spend_usd'])} of {usd(budget)} budget"))
     if not clients:
         st.info("You are not assigned to any client yet.")
         return

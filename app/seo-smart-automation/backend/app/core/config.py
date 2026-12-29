@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     backlink_recheck_hours: int = 24     # a backlink is re-verified at most this often
     auto_verify_hours: int = 24          # 0 = no built-in scheduler (use the Celery beat / cron / CLI instead)
     # Phase 5 (DataForSEO: pay-as-you-go; credentials stay on the server)
+    serpapi_api_key: str = ""            # from serpapi.com; when set, it is used instead of DataForSEO
     dataforseo_login: str = ""
     dataforseo_password: str = ""        # the API password from the DataForSEO "API Access" page, not the site login
     dataforseo_base_url: str = "https://api.dataforseo.com"

@@ -45,6 +45,8 @@ class SerpResult:
 
 
 class DataForSEOClient:
+    name = "dataforseo"
+
     def __init__(self, login: str, password: str, base_url: str, transport: httpx.BaseTransport | None = None):
         self.login, self.password, self.base_url = login, password, base_url.rstrip("/")
         self._transport = transport
@@ -140,4 +142,7 @@ class DataForSEOClient:
 def get_client() -> DataForSEOClient:
     """Factory used everywhere (tests replace it with a client backed by a fake transport)."""
     s = get_settings()
+    if s.serpapi_api_key:
+        from app.services.keywords.serpapi import SerpApiClient
+        return SerpApiClient(s.serpapi_api_key)
     return DataForSEOClient(s.dataforseo_login, s.dataforseo_password, s.dataforseo_base_url)

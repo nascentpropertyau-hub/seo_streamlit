@@ -78,13 +78,22 @@ def month_spend(db: Session) -> float:
 
 
 def estimate_cost(n_keywords: int, depth: int) -> float:
+    if dfs.get_client().name == "serpapi":      # paid by the SerpApi plan, not per call
+        return 0.0
     return round(n_keywords * math.ceil(depth / 10) * get_settings().dataforseo_serp_price_usd, 4)
 
 
 def budget_status(db: Session) -> dict:
     s = get_settings()
     spent = month_spend(db)
-    return {"configured": dfs.get_client().configured, "monthly_budget_usd": s.dataforseo_monthly_budget_usd,
+    client = dfs.get_client()
+    left = None
+    if client.name == "serpapi":
+        try:
+            left = client.searches_left()
+        except dfs.DataForSEOError:
+            pass
+    return {"provider": client.name, "searches_left": left, "configured": client.configured, "monthly_budget_usd": s.dataforseo_monthly_budget_usd,
             "month_spend_usd": round(spent, 4), "remaining_usd": round(max(0.0, s.dataforseo_monthly_budget_usd - spent), 4),
             "serp_price_estimate_usd": s.dataforseo_serp_price_usd, "default_depth": s.rank_default_depth,
             "auto_check_days": s.rank_check_days}
@@ -101,7 +110,7 @@ def _guard_budget(db: Session, estimate: float) -> None:
 
 
 def _log_usage(db: Session, endpoint: str, user_id, cost: float, ok: bool, detail: str | None = None, requests: int = 1):
-    db.add(ApiUsageLog(provider="dataforseo", endpoint=endpoint, user_id=user_id, requests=requests, cost=cost,
+    db.add(ApiUsageLog(provider=dfs.get_client().name, endpoint=endpoint, user_id=user_id, requests=requests, cost=cost,
                        ok=ok, detail=(detail or None) and detail[:300]))
 
 
