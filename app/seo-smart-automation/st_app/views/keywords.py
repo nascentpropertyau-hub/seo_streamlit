@@ -44,7 +44,7 @@ def _rankings(client_id: str, data: dict, status: dict, running: bool) -> None:
         return
     ui.table([{"Keyword": r["keyword"], "Position": _position(r), "Change": _change(r), "Best": r["best_position"],
                "Volume": r["search_volume"], "Checked": ui.when(r["last_checked_at"]), "Location": r["location"], "Device": r["device"],
-               "Domain": r["target_domain"], "State": ("active" if r["is_active"] else "paused") + (" · DEMO" if r["is_demo"] else "")}
+               "Domain": r["target_domain"], "Ranking page": r["ranking_url"] or "", "State": ("active" if r["is_active"] else "paused") + (" · DEMO" if r["is_demo"] else "")}
               for r in rows])
     names = {r["id"]: f"{r['keyword']} · {r['location']} · {r['device']}" for r in rows}
     st.session_state["kw_selected"] = [i for i in st.session_state.get("kw_selected", []) if i in names]

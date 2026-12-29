@@ -23,6 +23,7 @@ def test_positions_continue_across_pages(monkeypatch):
     assert [i.position for i in items] == list(range(1, 21))
     assert items[10].domain == "site10.com"
     assert (seen[0]["gl"], seen[0]["device"], len(seen)) == ("au", "mobile", 2)
+    assert (seen[0]["google_domain"], seen[0]["nfpr"], seen[0]["no_cache"]) == ("google.com.au", "1", "true")
 
 
 def test_no_results_is_not_an_error():

@@ -14,6 +14,9 @@ BASE = "https://serpapi.com"
 COUNTRIES = {"united states": "us", "united kingdom": "uk", "india": "in", "australia": "au", "canada": "ca",
              "new zealand": "nz", "singapore": "sg", "united arab emirates": "ae", "ireland": "ie",
              "germany": "de", "france": "fr", "south africa": "za"}
+GOOGLE_DOMAINS = {"us": "google.com", "uk": "google.co.uk", "in": "google.co.in", "au": "google.com.au",
+                  "ca": "google.ca", "nz": "google.co.nz", "sg": "google.com.sg", "ae": "google.ae",
+                  "ie": "google.ie", "de": "google.de", "fr": "google.fr", "za": "google.co.za"}
 
 
 class SerpApiClient(DataForSEOClient):
@@ -65,11 +68,12 @@ class SerpApiClient(DataForSEOClient):
 
     def serp(self, keyword: str, location_code: int, language_code: str, device: str, depth: int) -> SerpResult:
         name = self._location_name(location_code)
-        extra = {"hl": language_code, "device": device}
+        extra = {"hl": language_code, "device": device, "nfpr": 1, "no_cache": "true"}
         if name:
             extra["location"] = name
             if country := COUNTRIES.get(name.split(",")[-1].strip().lower()):
                 extra["gl"] = country
+                extra["google_domain"] = GOOGLE_DOMAINS[country]
         results, _ = self.search(keyword, pages=-(-depth // 10), **extra)
         items = []
         for row in results[:depth]:
