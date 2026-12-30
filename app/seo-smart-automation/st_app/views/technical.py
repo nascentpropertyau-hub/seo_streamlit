@@ -16,15 +16,15 @@ def _wait(website_id: str) -> None:
 
 
 def render() -> None:
-    st.title("Technical SEO")
     st.caption("Checks robots.txt, the sitemap, redirects and canonical tags. Scans only read public pages; nothing is changed on the site.")
     index_check.render()
     st.divider()
-    overview = ui.load(api.get, "/technical/overview")
-    if not overview:
-        st.info("No websites yet. Add a client website on the Website Audit page first.")
-        return
     clients = ui.options(ui.load(api.get, "/clients"))
+    chosen = ui.client(clients)
+    overview = [o for o in ui.load(api.get, "/technical/overview") if chosen in (None, o["client_id"])]
+    if not overview:
+        st.info("No websites yet. Add a client website on the Website audit tab first.")
+        return
     ui.table([{"Website": o["domain"] + (" (DEMO)" if o["is_demo"] else ""), "Client": clients.get(o["client_id"], ""),
                "Errors": o["errors"], "Warnings": o["warnings"], "Tips": o["recommendations"], "New errors": o["new_errors"],
                "Last scan": "Scanning…" if o["scanning"] else ui.when(o["last_scan_at"]) if o["last_scan_at"] else "Never scanned"}

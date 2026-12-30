@@ -47,12 +47,14 @@ def _page(name):
     importlib.import_module(f"st_app.views.{name}").render()
 
 
-def page(name, email="admin@x.com"):
+def page(name, email="admin@x.com", client=None):
     """One page on its own, signed in through the real login endpoint."""
     session = sign_in(email).session_state
     at = AppTest.from_function(_page, args=(name,), default_timeout=60)
     at.session_state["tokens"] = session["tokens"]
     at.session_state["user"] = session["user"]
+    if client:
+        at.session_state["client"] = client
     return ok(at.run())
 
 
@@ -79,7 +81,7 @@ def test_first_admin_needs_setup_code():
     by_label(at.button, "Create administrator").click()
     ok(at.run())
     assert at.session_state["user"]["role"] == "admin"
-    assert at.title[0].value == "Dashboard"
+    assert at.title[0].value == "Home"
 
 
 def test_wrong_password_is_refused():
@@ -122,7 +124,8 @@ def test_every_page_renders_for_every_role():
 
 
 def log_backlink(at, client_id, reason=None):
-    by_label(at.selectbox, "Client").set_value(client_id)
+    at.session_state["client"] = client_id
+    at.run()
     by_label(at.text_input, "Directory").input("https://directory-one.com")
     by_label(at.text_input, "Client page").input("https://client-a.com/services")
     if reason:
@@ -182,9 +185,7 @@ def test_task_flow():
 def test_keywords_show_cost_but_do_not_spend():
     api = api_as("admin@x.com")
     client = next(c for c in api("GET", "/clients").json() if c["name"] == "Client A")
-    at = page("keywords")
-    by_label(at.selectbox, "Client").set_value(client["id"])
-    ok(at.run())
+    at = page("keywords", client=client["id"])
     by_label(at.text_area, "Keywords").input("emergency plumber\nboiler repair")
     by_label(at.text_input, "Domain to track").input("client-a.com")
     by_label(at.button, "Add keywords").click()
@@ -199,7 +200,7 @@ def test_keywords_show_cost_but_do_not_spend():
 
 
 def test_report_generate_and_export():
-    at = page("reports")
+    at = page("reports", client=api_as("admin@x.com")("GET", "/clients").json()[0]["id"])
     by_label(at.button, "Generate report").click()
     ok(at.run())
     assert not errors(at), errors(at)
@@ -214,9 +215,7 @@ def test_report_generate_and_export():
 def test_technical_scan_and_audit_refuse_private_addresses():
     api = api_as("admin@x.com")
     client = api("GET", "/clients").json()[0]
-    at = page("audit")
-    by_label(at.selectbox, "Client").set_value(client["id"])
-    ok(at.run())
+    at = page("audit", client=client["id"])
     by_label(at.text_input, "URL").input("http://127.0.0.1/admin")
     by_label(at.button, "Run audit").click()
     ok(at.run())
@@ -241,3 +240,27 @@ def test_login_limit_is_per_visitor():
                                      headers={"X-Visitor-IP": ip}).status_code
     assert [attempt("10.0.0.1") for _ in range(11)][-1] == 429
     assert attempt("10.0.0.2") == 401
+
+
+def test_new_menu_and_one_client_selector():
+    at = sign_in("admin@x.com")
+    assert [b.label for b in at.sidebar.selectbox] == ["Client"]
+    assert at.title[0].value == "Home"
+    client = api_as("admin@x.com")("GET", "/clients").json()[0]["id"]
+    at.sidebar.selectbox[0].set_value(client)
+    ok(at.run())
+    assert at.session_state["client"] == client
+
+
+def test_grouped_menu_pages_draw():
+    for name in ("audit_page", "rankings_page", "backlinks_page"):
+        session = sign_in("admin@x.com").session_state
+
+        def draw(screen):
+            from st_app.views import groups
+            getattr(groups, screen)()
+
+        at = AppTest.from_function(draw, args=(name,), default_timeout=60)
+        at.session_state["tokens"], at.session_state["user"] = session["tokens"], session["user"]
+        ok(at.run())
+        assert not errors(at), (name, errors(at))

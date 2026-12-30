@@ -29,7 +29,8 @@ def _log_form(clients: dict, types: list[str]) -> None:
         with st.form("bl_form"):
             cols = st.columns(2)
             with cols[0]:
-                client_id = ui.pick("Client", clients, "bl_f_client", none="Select a client")
+                client_id = ui.client(clients)
+                st.caption(f"Client: **{ui.md(clients[client_id])}**" if client_id else "Choose a client in the menu.")
                 site_url = st.text_input("Directory / site where it is placed", key="bl_f_site",
                                          placeholder="https://example-directory.com")
                 target_url = st.text_input("Client page being linked to", key="bl_f_target",
@@ -52,7 +53,7 @@ def _log_form(clients: dict, types: list[str]) -> None:
                 body = {"client_id": client_id, "site_url": site_url, "target_url": target_url, "submission_url": submission_url,
                         "anchor_text": anchor, "backlink_type": kind, "notes": notes, "override_reason": reason}
                 if not client_id:
-                    st.error("Choose a client.")
+                    st.error("Choose a client in the menu.")
                     return
                 try:
                     api.post("/backlinks", {k: v for k, v in body.items() if v})
@@ -69,7 +70,6 @@ def _log_form(clients: dict, types: list[str]) -> None:
 
 
 def render() -> None:
-    st.title("Backlink Management")
     meta = ui.load(api.get, "/backlinks/meta")
     clients = ui.options(ui.load(api.get, "/clients"))
     if ui.is_staff() and st.button("Verify all now"):
@@ -82,11 +82,10 @@ def render() -> None:
             st.success(f"Checked {r['checked']}: {r['became_live']} became live, {r['became_lost']} lost, {r['errors']} errors.")
     _log_form(clients, meta["types"])
 
-    cols = st.columns(3)
-    with cols[0]:
-        client_id = ui.pick("Client", clients, "bl_client", none="All clients")
-    status = cols[1].selectbox("Status", [""] + meta["statuses"], key="bl_status", format_func=lambda s: ui.label(s) or "All statuses")
-    query = cols[2].text_input("Search domain or URL", key="bl_q", max_chars=200)
+    client_id = ui.client(clients)
+    cols = st.columns(2)
+    status = cols[0].selectbox("Status", [""] + meta["statuses"], key="bl_status", format_func=lambda s: ui.label(s) or "All statuses")
+    query = cols[1].text_input("Search domain or URL", key="bl_q", max_chars=200)
     data = ui.load(api.get, "/backlinks", client_id=client_id, status=status, q=query)
     ui.metrics([(ui.label(s), data["counts"][s]) for s in meta["statuses"]], per_row=len(meta["statuses"]))
     rows = data["items"]

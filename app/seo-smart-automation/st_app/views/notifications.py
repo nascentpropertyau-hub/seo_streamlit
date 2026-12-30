@@ -9,10 +9,10 @@ ICON = {"lost": "🔴", "recovered": "🟢", "live": "✅", "changed": "🟠", "
 
 def _target(kind: str) -> str:
     if kind.startswith("task_"):
-        return "Task Management"
+        return "Tasks"
     if kind == "tech_issue":
-        return "Technical SEO"
-    return "Keyword Tracking" if kind.startswith("rank_") else "Backlink Management"
+        return "Audit"
+    return "Rankings" if kind.startswith("rank_") else "Backlinks"
 
 
 def render() -> None:

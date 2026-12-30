@@ -92,7 +92,6 @@ def _profile(client, point, name: str, website: str) -> None:
 
 
 def render() -> None:
-    st.title("Local SEO")
     client = dfs.get_client()
     if not isinstance(client, SerpApiClient):
         st.warning("SerpApi key is not configured. Add SERPAPI_API_KEY in the app secrets, then reboot the app.")

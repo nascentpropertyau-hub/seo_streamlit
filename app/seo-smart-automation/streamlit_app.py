@@ -10,8 +10,7 @@ st.set_page_config(page_title="SEO Smart Automation", page_icon="📈", layout="
 backend()       # settings, database and API are ready before any page is imported
 
 from st_app import theme, ui  # noqa: E402
-from st_app.views import (admin, audit, backlinks, dashboard, discovery, keywords, local_seo,  # noqa: E402
-                          login, notifications, reports, tasks, technical)
+from st_app.views import admin, dashboard, groups, login, notifications, reports, tasks  # noqa: E402
 
 if "user" not in st.session_state:
     login.render()
@@ -23,46 +22,46 @@ me = ui.user()
 unread = ui.load(api.get, "/notifications", unread_only=True)["unread"]
 
 
-def page(module, title, icon, path, default=False):
-    return st.Page(module.render, title=title, icon=icon, url_path=path, default=default)
+def page(render, title, icon, path, default=False):
+    return st.Page(render, title=title, icon=icon, url_path=path, default=default)
 
 
-pages = [
-    page(dashboard, "Dashboard", ":material/dashboard:", "dashboard", default=True),
-    page(audit, "Website Audit", ":material/fact_check:", "audit"),
-    page(backlinks, "Backlink Management", ":material/link:", "backlinks"),
-    page(discovery, "Discovery & Diversity", ":material/explore:", "discovery"),
-    page(keywords, "Keyword Tracking", ":material/trending_up:", "keywords"),
-    page(local_seo, "Local SEO", ":material/location_on:", "local"),
-    page(technical, "Technical SEO", ":material/build:", "technical"),
-    page(tasks, "Task Management", ":material/checklist:", "tasks"),
-    page(reports, "Reports", ":material/description:", "reports"),
-    page(notifications, f"Notifications ({unread})" if unread else "Notifications", ":material/notifications:", "notifications"),
+menu = [
+    page(dashboard.render, "Home", ":material/home:", "dashboard", default=True),
+    page(groups.audit_page, "Audit", ":material/search:", "audit"),
+    page(groups.rankings_page, "Rankings", ":material/trending_up:", "rankings"),
+    page(groups.backlinks_page, "Backlinks", ":material/link:", "backlinks"),
+    page(tasks.render, "Tasks", ":material/task_alt:", "tasks"),
+    page(reports.render, "Reports", ":material/description:", "reports"),
 ]
-if ui.is_staff():
-    pages.append(page(admin, "Administration", ":material/admin_panel_settings:", "admin"))
+# Reached from the bell and the account menu, so they are not in the left menu.
+bell = page(notifications.render, "Notifications", ":material/notifications:", "notifications")
+settings = page(admin.render, "Administration", ":material/admin_panel_settings:", "admin")
+current = st.navigation(menu + [bell] + ([settings] if ui.is_staff() else []), position="hidden")
 
-by = {p.url_path or "dashboard": p for p in pages}      # the default page has an empty url_path
-st.session_state["pages"] = by
-menu = {"": [by["dashboard"]] + ([by["admin"]] if "admin" in by else []),
-        "SEO Tools": [by[k] for k in ("audit", "keywords", "local", "technical")],
-        "Backlinks": [by[k] for k in ("backlinks", "discovery")],
-        "Work": [by[k] for k in ("tasks", "reports", "notifications")]}
-current = st.navigation(menu, position="top")
 st.logo(str(Path(__file__).parent / "st_app" / "assets" / "logo.webp"), size="large")
 st.html(theme.CSS)
+with st.sidebar:
+    ui.client_selector()
+    for item in menu:
+        with st.container(key="nav_active" if item.url_path == current.url_path else f"nav_{item.title.lower()}"):
+            st.page_link(item, width="stretch")
+    theme.switch()
 
-section = next(name for name, items in menu.items() if current in items) or "Overview"
-left, right = st.columns([5, 1], vertical_alignment="center")
-with left:
-    theme.eyebrow(f"{list(menu).index('' if section == 'Overview' else section) + 1:02d}", section)
-with right.popover(ui.md(me["name"]), icon=":material/account_circle:", width="stretch"):
-    st.caption(ui.md(me["role"]))
-    if st.button("Log out", width="stretch"):
-        api.logout()
-        st.rerun()
-    if database_is_temporary() and me["role"] == "admin":
-        st.caption("⚠️ Data is in a local SQLite file. On Streamlit Cloud it is lost on restart; set DATABASE_URL.")
+with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center"):
+    if st.button(f"{unread} new" if unread else "Alerts", key="bell", icon=":material/notifications:",
+                 help="Notifications"):
+        st.switch_page(bell)
+    with st.popover(ui.md(me["name"]), icon=":material/account_circle:"):
+        st.caption(ui.md(me["role"]))
+        if ui.is_staff():
+            st.page_link(settings, width="stretch")
+        if st.button("Log out", width="stretch"):
+            api.logout()
+            if st.user.get("is_logged_in"):
+                st.logout()      # also forget Google, or it would sign straight in again
+            st.rerun()
+        if database_is_temporary() and me["role"] == "admin":
+            st.caption("⚠️ Data is in a local SQLite file. On Streamlit Cloud it is lost on restart; set DATABASE_URL.")
 ui.show_flash()
 current.run()
-theme.footer()

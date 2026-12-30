@@ -2,22 +2,20 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from st_app import api, theme, ui
+from st_app import api, ui
 
 
 def render() -> None:
-    theme.hero()
-    st.title("Dashboard")
+    st.title("Home")
     st.caption("Stay on top of your clients, monitor progress, and track status.")
-    cols = st.columns(4)
-    with cols[0]:
-        client_id = ui.pick("Client", ui.options(ui.load(api.get, "/clients")), "dash_client", none="All clients")
+    cols = st.columns(3)
+    client_id = ui.client(ui.options(ui.load(api.get, "/clients")))
     employee_id = None
     if ui.is_staff():
-        with cols[1]:
+        with cols[0]:
             employee_id = ui.pick("Employee", ui.options(ui.load(api.get, "/users")), "dash_emp", none="All employees")
-    date_from = cols[2].date_input("From", value=None, key="dash_from")
-    date_to = cols[3].date_input("To", value=None, key="dash_to")
+    date_from = cols[1].date_input("From", value=None, key="dash_from")
+    date_to = cols[2].date_input("To", value=None, key="dash_to")
     demo = st.session_state.get("dash_demo", False)
 
     d = ui.load(api.get, "/dashboard/summary", client_id=client_id, employee_id=employee_id,
@@ -34,7 +32,7 @@ def render() -> None:
         ("Live backlinks", t["backlinks_live"]), ("Lost backlinks", t["backlinks_lost"]),
         ("Failed submissions", t["failed_submissions"], "Failed + rejected"), ("Pending tasks", t["tasks_pending"]),
         ("Completed tasks", t["tasks_completed"]), ("Overdue tasks", t["tasks_overdue"]),
-        ("Average keyword ranking", d["avg_keyword_ranking"], "See Keyword Tracking for positions"),
+        ("Average keyword ranking", d["avg_keyword_ranking"], "See Rankings for positions"),
         ("Websites with SEO errors", d["websites_with_errors"], "Needs a completed audit of a saved website"),
     ])
     left, right = st.columns([2, 1])

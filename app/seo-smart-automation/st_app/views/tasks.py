@@ -66,7 +66,10 @@ def _new_task(meta: dict) -> None:
         kind = cols[0].selectbox("Type", meta["types"], index=meta["types"].index("general") if "general" in meta["types"] else 0)
         priority = cols[1].selectbox("Priority", meta["priorities"], index=meta["priorities"].index("normal"))
         with cols[2]:
-            client_id = ui.pick("Client", ui.options(meta["clients"]), "nt_client", none="None")
+            choices = ui.options(meta["clients"])
+            chosen = ui.client(choices)
+            st.session_state.setdefault(f"nt_client_{chosen}", chosen)
+            client_id = ui.pick("Client", choices, f"nt_client_{chosen}", none="None")
         people = {"me": "Me"}
         if meta["can_assign_others"]:
             people["none"] = "Unassigned"
@@ -93,16 +96,15 @@ def _new_task(meta: dict) -> None:
 
 def _board(meta: dict) -> None:
     _new_task(meta)
-    cols = st.columns(5)
+    cols = st.columns(4)
     which = cols[0].selectbox("Show", list(FILTERS), format_func=FILTERS.get, key="tf_status")
     q = cols[1].text_input("Search title", key="tf_q", max_chars=80)
-    with cols[2]:
-        client_id = ui.pick("Client", ui.options(meta["clients"]), "tf_client", none="All clients")
+    client_id = ui.client(ui.options(meta["clients"]))
     assignee = None
     if ui.is_staff():
-        with cols[3]:
+        with cols[2]:
             assignee = ui.pick("Assignee", ui.options(meta["assignees"]), "tf_who", none="Everyone")
-    kind = cols[4].selectbox("Type", [""] + meta["types"], format_func=lambda t: t or "All types", key="tf_type")
+    kind = cols[3].selectbox("Type", [""] + meta["types"], format_func=lambda t: t or "All types", key="tf_type")
     params = {"client_id": client_id, "assignee": assignee, "task_type": kind, "q": q}
     if which == "due_today":
         params["due"] = "today"

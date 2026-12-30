@@ -57,16 +57,17 @@ def render() -> None:
     st.caption("Built only from recorded data. Each report is a saved snapshot, so the exports always match what you see.")
     clients = ui.options(ui.load(api.get, "/clients"))
     sections = {s["key"]: s["title"] for s in ui.load(api.get, "/reports/meta")["sections"]}
+    client_id = ui.client(clients)
     if not clients:
         st.info("You are not assigned to any client yet.")
+    elif not client_id:
+        st.info("Choose a client in the menu to create a report.")
     else:
         with st.form("new_report"):
-            cols = st.columns(4)
-            with cols[0]:
-                client_id = ui.pick("Client", clients, "rep_client")
-            start = cols[1].date_input("From", date.today() - timedelta(days=30))
-            end = cols[2].date_input("To", date.today())
-            title = cols[3].text_input("Title (optional)", max_chars=200, placeholder="Auto-generated")
+            cols = st.columns(3)
+            start = cols[0].date_input("From", date.today() - timedelta(days=30))
+            end = cols[1].date_input("To", date.today())
+            title = cols[2].text_input("Title (optional)", max_chars=200, placeholder="Auto-generated")
             picked = st.multiselect("Include", list(sections), default=list(sections), format_func=sections.get)
             if st.form_submit_button("Generate report", type="primary"):
                 if not picked:
@@ -82,7 +83,7 @@ def render() -> None:
                         ui.flash("Report generated.")
                         st.rerun()
     st.subheader("Saved reports")
-    items = ui.load(api.get, "/reports")
+    items = [r for r in ui.load(api.get, "/reports") if client_id in (None, r.get("client_id"))]
     if not items:
         st.caption("No reports yet.")
         return

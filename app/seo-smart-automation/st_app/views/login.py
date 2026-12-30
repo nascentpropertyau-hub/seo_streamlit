@@ -36,6 +36,8 @@ header[data-testid="stHeader"] {background:transparent; height:75px;}
 .st-key-card [data-testid="stForm"] {border:0; padding:0;}
 .st-key-card [data-baseweb="input"] {background:#fff; border:1px solid #e3e6ee; border-radius:12px;}
 .st-key-card [data-baseweb="base-input"], .st-key-card input, .st-key-card [data-baseweb="input"] button {background:#fff !important; color:#0e1116 !important; caret-color:#0e1116;}
+.st-key-card [data-testid="stTextInputRootElement"] {background:#fff; border-color:#e3e6ee;}
+.st-key-card [data-testid="stTextInputRootElement"] * {background-color:#fff !important;}
 .st-key-card input::placeholder {color:#6b7078 !important; -webkit-text-fill-color:#6b7078;}
 .st-key-card [data-baseweb="input"] button svg {color:#0e1116;}
 .st-key-card label, .st-key-card label p, .st-key-card h2, .st-key-card h3 {color:#0e1116;}

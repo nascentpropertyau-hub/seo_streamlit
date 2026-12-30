@@ -1,11 +1,32 @@
+# Two looks: light "Minimal" and dark "Colourful dark". The switch is at the bottom of the menu.
 [theme]
-base = "light"
-primaryColor = "#139954"
-backgroundColor = "#f7f8fc"
-secondaryBackgroundColor = "#ffffff"
+baseRadius = "0.6rem"
+buttonRadius = "0.6rem"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#111111"
+linkColor = "#0c4ea2"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f7f7f8"
 textColor = "#0e1116"
-baseRadius = "large"
-buttonRadius = "full"
+borderColor = "#dcdfe4"
+
+[theme.light.sidebar]
+backgroundColor = "#fafafa"
+textColor = "#111111"
+
+[theme.dark]
+primaryColor = "#0f7a43"
+linkColor = "#8fc0ff"
+backgroundColor = "#0a0f1b"
+secondaryBackgroundColor = "#131c30"
+textColor = "#e8edf7"
+borderColor = "#2b3853"
+
+[theme.dark.sidebar]
+backgroundColor = "#0b1f3d"
+textColor = "#e8edf7"
 
 [server]
 maxUploadSize = 2

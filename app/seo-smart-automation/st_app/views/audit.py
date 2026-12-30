@@ -68,19 +68,17 @@ def _quick_report() -> None:
 
 
 def render() -> None:
-    st.title("Website Audit")
     _quick_report()
     st.divider()
     site_audit.render()
     st.divider()
     clients = ui.options(ui.load(api.get, "/clients"))
     st.subheader("Run a new audit")
-    cols = st.columns(2)
-    with cols[0]:
-        client_id = ui.pick("Client", clients, "audit_client", none="Select a client")
+    client_id = ui.client(clients)
+    if not client_id:
+        st.info("Choose a client in the menu to run an audit.")
     sites = ui.load(api.get, "/websites", client_id=client_id) if client_id else []
-    with cols[1]:
-        site_id = ui.pick("Website", ui.options(sites, "domain"), "audit_site", none="Enter a URL instead")
+    site_id = ui.pick("Website", ui.options(sites, "domain"), "audit_site", none="Enter a URL instead")
     with st.form("run_audit"):
         url = st.text_input("URL", placeholder="https://example.com", disabled=bool(site_id),
                             help="Leave the website above on 'Enter a URL instead' to type one.")
@@ -101,7 +99,7 @@ def render() -> None:
     _manage(client_id)
 
     st.subheader("Audit history")
-    audits = ui.load(api.get, "/audits")
+    audits = [a for a in ui.load(api.get, "/audits") if client_id in (None, a["client_id"])]
     if not audits:
         st.caption("No audits yet.")
         return

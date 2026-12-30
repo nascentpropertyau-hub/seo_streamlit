@@ -16,7 +16,7 @@ def _use(site_id: str, client_id: str, domain: str) -> None:
             st.rerun()
         ui.fail(exc)
         return
-    ui.flash(f"{domain} is now assigned to this client. Log the backlink under Backlink Management.")
+    ui.flash(f"{domain} is now assigned to this client. Log the backlink under My backlinks.")
     st.rerun()
 
 
@@ -100,7 +100,7 @@ def _library(client_id, types) -> None:
     s = sites[chosen]
     if s["used_by_this_client"]:
         st.caption("This client has already used this site.")
-    if st.button("Use for client", disabled=not client_id, help="Choose a client at the top"):
+    if st.button("Use for client", disabled=not client_id, help="Choose a client in the menu"):
         _use(s["id"], client_id, s["domain"])
     if ui.is_staff():
         new = st.selectbox("Set status", SITE_STATUSES, index=SITE_STATUSES.index(s["status"]) if s["status"] in SITE_STATUSES else 0,
@@ -111,7 +111,7 @@ def _library(client_id, types) -> None:
 
 def _suggestions(client_id) -> None:
     if not client_id:
-        st.info("Choose a client at the top to see suggestions.")
+        st.info("Choose a client in the menu to see suggestions.")
         return
     data = ui.load(api.get, f"/clients/{client_id}/suggestions")
     st.caption("Sites this client has not used, ranked so the backlink types it has least of come first.")
@@ -127,7 +127,7 @@ def _suggestions(client_id) -> None:
 
 def _diversity(client_id) -> None:
     if not client_id:
-        st.info("Choose a client at the top to see its backlink diversity.")
+        st.info("Choose a client in the menu to see its backlink diversity.")
         return
     d = ui.load(api.get, f"/clients/{client_id}/diversity")
     ui.metrics([("Backlinks (active)", d["total"], "Failed and rejected excluded"), ("Unique domains", d["unique_domains"]),
@@ -150,7 +150,9 @@ def _overrides(clients: dict) -> None:
         domain = st.text_input("Site domain", placeholder="example-directory.com")
         scope = st.selectbox("Scope", ["client", "global", "both"],
                              format_func={"client": "One more use for a client", "global": "One more company-wide suggestion", "both": "Both"}.get)
-        client_id = ui.pick("Client (not needed for company-wide)", clients, "ov_client", none="Select a client")
+        client_id = ui.client(clients)
+        st.caption(f"Client: **{ui.md(clients[client_id])}**" if client_id else
+                   "For one client, choose it in the menu. Company-wide needs none.")
         reason = st.text_input("Reason (at least 15 characters)")
         if st.form_submit_button("Record override"):
             wanted = domain.strip().lower().removeprefix("www.")
@@ -170,9 +172,8 @@ def _overrides(clients: dict) -> None:
 
 
 def render() -> None:
-    st.title("Discovery & Diversity")
     clients = ui.options(ui.load(api.get, "/clients"))
-    client_id = ui.pick("Client", clients, "disc_client", none="All / none")
+    client_id = ui.client(clients)
     types = ui.load(api.get, "/backlinks/meta")["types"]
     _duplicate_box(client_id)
     names = ["Import CSV", "Known Sites Library", "Suggestions", "Diversity"]

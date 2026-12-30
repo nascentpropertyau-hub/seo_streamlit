@@ -189,7 +189,6 @@ def _add(client_id: str) -> None:
 
 
 def render() -> None:
-    st.title("Keyword Tracking")
     st.caption("Real Google positions. A keyword not found in the checked depth is shown as not found, never guessed.")
     status = ui.load(api.get, "/keywords/status")
     clients = ui.options(ui.load(api.get, "/clients"))
@@ -207,7 +206,10 @@ def render() -> None:
     if not clients:
         st.info("You are not assigned to any client yet.")
         return
-    client_id = ui.pick("Client", clients, "kw_client")
+    client_id = ui.client(clients)
+    if not client_id:
+        st.info("Choose a client in the menu to see its keywords.")
+        return
     data = ui.load(api.get, f"/clients/{client_id}/keywords")
     run = ui.load(api.get, f"/clients/{client_id}/rank-runs/latest")
     running = bool(run and run["status"] in ("queued", "running"))

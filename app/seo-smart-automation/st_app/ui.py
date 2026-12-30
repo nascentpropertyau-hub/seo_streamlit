@@ -105,3 +105,17 @@ def tabs(names: list[str], key: str):
 
 def is_staff() -> bool:
     return user()["role"] in ("admin", "manager")
+
+
+def client_selector() -> None:
+    """The one client choice used by every page. With a single client it is chosen already."""
+    clients = options(load(api.get, "/clients"))
+    if "client" not in st.session_state and len(clients) == 1:
+        st.session_state["client"] = next(iter(clients))
+    pick("Client", clients, "client", none="All clients")
+
+
+def client(clients: dict):
+    """The client chosen in the menu, or None for "All clients"."""
+    chosen = st.session_state.get("client")
+    return chosen if chosen in clients else None
