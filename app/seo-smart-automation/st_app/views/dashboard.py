@@ -2,10 +2,11 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from st_app import api, ui
+from st_app import api, theme, ui
 
 
 def render() -> None:
+    theme.hero()
     st.title("Dashboard")
     st.caption("Stay on top of your clients, monitor progress, and track status.")
     cols = st.columns(4)
@@ -39,8 +40,11 @@ def render() -> None:
     left, right = st.columns([2, 1])
     with left:
         st.subheader("Backlinks by status")
-        st.bar_chart(pd.DataFrame({"status": [ui.label(x["status"]) for x in d["backlink_status"]],
-                                   "count": [x["count"] for x in d["backlink_status"]]}), x="status", y="count")
+        if any(x["count"] for x in d["backlink_status"]):
+            st.bar_chart(pd.DataFrame({"status": [ui.label(x["status"]) for x in d["backlink_status"]],
+                                       "count": [x["count"] for x in d["backlink_status"]]}), x="status", y="count")
+        else:
+            st.caption("No backlink records yet.")
     with right:
         st.subheader("Tasks")
         pie = [{"status": k, "tasks": v} for k, v in d["task_status"].items() if v]
