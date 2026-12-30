@@ -27,6 +27,13 @@ header[data-testid="stHeader"] {background:transparent;}
 
 [data-testid="stTabs"] [aria-selected="true"] p {color:light-dark(#111111,#6ee7a0);}
 
+/* assistant panel: stays in view while the page scrolls */
+[data-testid="stColumn"]:has(.st-key-assistant) > div {position:sticky; top:3.5rem;}
+[data-testid="stColumn"]:has(.st-key-assistant) {align-self:stretch;}
+
+@media (max-width:640px) {[data-testid="stColumn"]:has(.st-key-assistant) {order:-1;}
+  [data-testid="stColumn"]:has(.st-key-assistant) > div {position:static;}}
+
 /* cards */
 [data-testid="stForm"], [data-testid="stMetric"], [data-testid="stExpander"] details {
   background:light-dark(#ffffff,#131c30); border-color:light-dark(#e5e5e5,#243049); border-radius:8px;}

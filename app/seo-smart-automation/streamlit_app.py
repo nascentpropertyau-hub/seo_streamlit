@@ -9,7 +9,7 @@ from st_app.bootstrap import backend, database_is_temporary
 st.set_page_config(page_title="SEO Smart Automation", page_icon="📈", layout="wide")
 backend()       # settings, database and API are ready before any page is imported
 
-from st_app import theme, ui  # noqa: E402
+from st_app import assistant, theme, ui  # noqa: E402
 from st_app.views import admin, dashboard, groups, login, notifications, reports, tasks  # noqa: E402
 
 if "user" not in st.session_state:
@@ -49,6 +49,10 @@ with st.sidebar:
     theme.switch()
 
 with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center"):
+    if st.button("Assistant", key="chat_toggle", icon=":material/chat:",
+                 type="primary" if st.session_state.get("chat_open") else "secondary"):
+        st.session_state["chat_open"] = not st.session_state.get("chat_open", False)
+        st.rerun()
     if st.button(f"{unread} new" if unread else "Alerts", key="bell", icon=":material/notifications:",
                  help="Notifications"):
         st.switch_page(bell)
@@ -63,5 +67,13 @@ with st.container(horizontal=True, horizontal_alignment="right", vertical_alignm
             st.rerun()
         if database_is_temporary() and me["role"] == "admin":
             st.caption("⚠️ Data is in a local SQLite file. On Streamlit Cloud it is lost on restart; set DATABASE_URL.")
-ui.show_flash()
-current.run()
+if st.session_state.get("chat_open"):
+    main, side = st.columns([2, 1], gap="medium")
+    with side:       # drawn first, so a page that stops early still has its assistant
+        assistant.panel(current.title)
+    with main:
+        ui.show_flash()
+        current.run()
+else:
+    ui.show_flash()
+    current.run()

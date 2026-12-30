@@ -264,3 +264,47 @@ def test_grouped_menu_pages_draw():
         at.session_state["tokens"], at.session_state["user"] = session["tokens"], session["user"]
         ok(at.run())
         assert not errors(at), (name, errors(at))
+
+
+def test_assistant_asks_and_shares_results_only_when_ticked(monkeypatch):
+    from st_app import assistant
+    seen = []
+    monkeypatch.setattr(assistant, "ready", lambda: True)
+    monkeypatch.setattr(assistant, "ask", lambda history, data="": seen.append((history, data)) or "Fix the title.")
+    reset_limits()
+    at = sign_in("admin@x.com")
+    next(b for b in at.button if b.label == "Assistant").click()
+    ok(at.run())
+    at.chat_input[0].set_value("What is a canonical tag?")
+    ok(at.run())
+    assert seen[-1][1] == "", "results must not be sent unless the box is ticked"
+    by_label(at.checkbox, "Let the assistant").check()
+    ok(at.run())
+    at.chat_input[0].set_value("What should I fix first?")
+    ok(at.run())
+    history, data = seen[-1]
+    assert "totals" in data and "@" not in data and history[-1]["text"] == "What should I fix first?"
+    assert [m["role"] for m in at.session_state["chat"]] == ["user", "assistant"] * 2
+
+
+def test_assistant_request_and_errors(monkeypatch):
+    import httpx
+    import pytest
+
+    from st_app import assistant
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    calls = []
+
+    def reply(url, **kw):
+        calls.append(url)
+        if "flash-lite" not in url:
+            return httpx.Response(429)
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [
+            {"text": "hidden", "thought": True}, {"text": "Hello"}]}}]})
+
+    monkeypatch.setattr(assistant.httpx, "post", reply)
+    assert assistant.ask([{"role": "user", "text": "hi"}]) == "Hello" and len(calls) == 2
+    monkeypatch.setattr(assistant.httpx, "post", lambda url, **kw: httpx.Response(403))
+    with pytest.raises(assistant.AssistantError, match="GEMINI_API_KEY"):
+        assistant.ask([{"role": "user", "text": "hi"}])
+    assert assistant.safe("![x](http://evil) <b>") == r"\!\[x\](http://evil) \<b\>"
