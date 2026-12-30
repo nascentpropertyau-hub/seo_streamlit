@@ -53,7 +53,10 @@ header[data-testid="stHeader"] {background:transparent; height:75px;}
 .st-key-panel h3 {font-size:28px;}
 .st-key-card .st-key-panel button {background:transparent; border-color:#fff; color:#fff; padding:0 38px;}
 .st-key-card .st-key-panel button:hover {background:#fff; color:#0c4ea2;}
+.st-key-card:has(.st-key-setup) {max-width:480px; margin:0 auto; min-height:0;}
+.st-key-setup {padding:36px 40px 40px; gap:.75rem;}
 @media (max-width:640px) {
+  .st-key-setup {padding:28px 22px;}
   .block-container {padding-top:92px;}
   .st-key-panel {position:static; width:100%; min-height:0;}
   .st-key-%(hidden)s {display:none;}
@@ -90,17 +93,17 @@ def _invalid(exc: ValidationError) -> None:
 
 
 def _setup() -> None:
-    st.subheader("Create the first administrator")
+    st.html('<h2>Create administrator</h2><p class="sub">Set up the first account for your team</p>')
     code = os.environ.get("SETUP_CODE", "")
     if not code:
         st.info("To protect a public app, first set `SETUP_CODE` in the app's secrets, restart, then come back.")
         return
     with st.form("setup"):
-        given = st.text_input("Setup code", type="password")
-        name = st.text_input("Your name")
-        email = st.text_input("Email")
-        password = st.text_input("Password (at least 10 characters)", type="password")
-        if st.form_submit_button("Create administrator", type="primary"):
+        given = st.text_input("Setup code", type="password", placeholder="Code from the app's secrets")
+        name = st.text_input("Your name", placeholder="Name")
+        email = st.text_input("Email", placeholder="Enter e-mail")
+        password = st.text_input("Password", type="password", placeholder="At least 10 characters")
+        if st.form_submit_button("Create administrator", type="primary", width="stretch"):
             if not hmac.compare_digest(given.encode(), code.encode()):
                 st.error("That setup code is not correct.")
             elif _has_users():
@@ -166,7 +169,9 @@ def render() -> None:
     st.html(f'<div class="topbar"><img alt="Collab Softech" src="data:image/webp;base64,{logo}"></div>')
     with st.container(key="card"):
         if not _has_users():
-            _setup()
+            st.html("<style>.stApp {background:linear-gradient(135deg,#071222,#0c4ea2 55%,#139954) fixed;}</style>")
+            with st.container(key="setup"):
+                _setup()
             return
         left, right = st.columns(2)
         with left, st.container(key="signin"):
