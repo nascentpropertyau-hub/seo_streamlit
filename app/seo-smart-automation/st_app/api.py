@@ -31,6 +31,8 @@ def _error(res) -> ApiError:
 
 def logout(message: str | None = None) -> None:
     st.session_state.clear()
+    if st.user.get("is_logged_in"):
+        st.session_state["end_google"] = True      # the login page ends the Google session
     if message:
         st.session_state["login_message"] = message
 
