@@ -8,8 +8,8 @@ st.set_page_config(page_title="SEO Smart Automation", page_icon="📈", layout="
 backend()       # settings, database and API are ready before any page is imported
 
 from st_app import ui  # noqa: E402
-from st_app.views import (admin, audit, backlinks, dashboard, discovery, keywords, login,  # noqa: E402
-                          notifications, reports, tasks, technical)
+from st_app.views import (admin, audit, backlinks, dashboard, discovery, keywords, local_seo,  # noqa: E402
+                          login, notifications, reports, tasks, technical)
 
 if "user" not in st.session_state:
     login.render()
@@ -31,6 +31,7 @@ pages = [
     page(backlinks, "Backlink Management", ":material/link:", "backlinks"),
     page(discovery, "Discovery & Diversity", ":material/explore:", "discovery"),
     page(keywords, "Keyword Tracking", ":material/trending_up:", "keywords"),
+    page(local_seo, "Local SEO", ":material/location_on:", "local"),
     page(technical, "Technical SEO", ":material/build:", "technical"),
     page(tasks, "Task Management", ":material/checklist:", "tasks"),
     page(reports, "Reports", ":material/description:", "reports"),
