@@ -39,21 +39,42 @@ header[data-testid="stHeader"] {background:transparent;}
   background:light-dark(#ffffff,#131c30); border-color:light-dark(#e5e5e5,#243049); border-radius:8px;}
 [data-testid="stMetricValue"] {font-weight:700;}
 [data-testid="stMain"] h1 {font-size:32px; font-weight:700;}
+
+/* while switching: keep the menu out of sight and change colours in one step */
+body.cs-switching [data-testid="stMainMenuPopover"] {opacity:0 !important;}
+body.cs-switching * {transition:none !important;}
 </style>"""
 
 # Presses Streamlit's own Light / Dark menu item, so switching never reloads the page or signs you out.
 SWITCH = """<button id="cs-theme" type="button">◐ Light / Dark</button>
 <script>
-document.getElementById("cs-theme").onclick = () => {
-  const app = document.querySelector(".stApp");
-  const next = getComputedStyle(app).colorScheme.includes("dark") ? "Light" : "Dark";
-  const menu = () => document.querySelector('[data-testid="stMainMenu"] button');
-  menu().click();
-  setTimeout(() => {
-    document.querySelector('[data-testid="stMainMenuItem-theme-' + next + '"]')?.click();
-    setTimeout(() => { if (menu().getAttribute("aria-expanded") === "true") menu().click(); }, 60);
-  }, 120);
-};
+(() => {
+  const find = (id) => document.querySelector('[data-testid="' + id + '"]');
+  // Runs `then` as soon as the element exists (no fixed wait). Gives up after one second.
+  const when = (id, then, fail) => {
+    if (find(id)) return then(find(id));
+    const seen = new MutationObserver(() => {
+      if (find(id)) { seen.disconnect(); clearTimeout(timer); then(find(id)); }
+    });
+    seen.observe(document.body, {childList: true, subtree: true});
+    const timer = setTimeout(() => { seen.disconnect(); fail(); }, 1000);
+  };
+  document.getElementById("cs-theme").onclick = () => {
+    const body = document.body;
+    const menu = document.querySelector('[data-testid="stMainMenu"] button');
+    if (!menu || body.classList.contains("cs-switching")) return;
+    const dark = getComputedStyle(document.querySelector(".stApp")).colorScheme.includes("dark");
+    const done = () => {
+      if (menu.getAttribute("aria-expanded") === "true") menu.click();
+      // Stay hidden until the menu has really gone, so it never flashes.
+      const gone = () => find("stMainMenuPopover") ? requestAnimationFrame(gone) : body.classList.remove("cs-switching");
+      requestAnimationFrame(gone);
+    };
+    body.classList.add("cs-switching");
+    menu.click();
+    when("stMainMenuItem-theme-" + (dark ? "Light" : "Dark"), (item) => { item.click(); done(); }, done);
+  };
+})();
 </script>"""
 
 
